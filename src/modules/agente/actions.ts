@@ -16,6 +16,7 @@ const schema = z.object({
   pode_agendar: z.boolean(),
   nome: z.string().trim().min(1, "Informe o nome").max(40, "No máximo 40 caracteres"),
   instrucoes: z.string().trim().max(6000, "No máximo 6.000 caracteres"),
+  comportamento: z.string().trim().max(3000, "No máximo 3.000 caracteres").optional(),
   limite_diario: z.coerce.number({ error: "Informe um número" }).int("Informe um número inteiro").min(1, "Mínimo 1").max(200, "Máximo 200"),
 });
 
@@ -23,7 +24,9 @@ export async function salvarAgente(_: EstadoAcao, fd: FormData): Promise<EstadoA
   const perfil = await exigirPerfilAcao(PODE_ADMINISTRAR);
   const valores = valoresDoForm(fd);
   const s = (k: string) => String(fd.get(k) ?? "");
-  const dados = schema.safeParse({ ativo: fd.get("ativo") === "on", pode_agendar: fd.get("pode_agendar") === "on", nome: s("nome"), instrucoes: s("instrucoes"), limite_diario: s("limite_diario") });
+  // sem a migration 0034 a tela não mostra o campo: ele fica fora da gravação
+  const comportamento = fd.has("comportamento") ? { comportamento: s("comportamento") } : {};
+  const dados = schema.safeParse({ ...comportamento, ativo: fd.get("ativo") === "on", pode_agendar: fd.get("pode_agendar") === "on", nome: s("nome"), instrucoes: s("instrucoes"), limite_diario: s("limite_diario") });
   if (!dados.success) return { erros: errosDoZod(dados.error), valores };
   if (dados.data.ativo && !(await iaDaClinica(perfil.clinicaId))) return { erro: "Para ligar o assistente, escolha a IA e salve a chave de API acima.", valores };
   const { error } = await (await criarClienteServidor()).from("config_agente").update(dados.data).eq("clinica_id", perfil.clinicaId);

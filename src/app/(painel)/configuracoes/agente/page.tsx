@@ -18,8 +18,9 @@ export default async function AgentePage({ searchParams }: { searchParams: Promi
   const supabase = await criarClienteServidor();
   const [{ data: escolha }, { chaves, bancoAtualizado }] = await Promise.all([supabase.from("config_agente").select("provedor, modelo").maybeSingle(), chavesSalvas(perfil.clinicaId)]);
   const provedor = ehProvedor(escolha?.provedor) ? escolha.provedor : "claude";
-  const { data } = await supabase.from("config_agente").select("ativo, nome, instrucoes, pode_agendar, limite_diario").maybeSingle();
+  const { data } = await supabase.from("config_agente").select("*").maybeSingle();
   const config = (data as ConfigAgenteForm | null) ?? { ativo: false, nome: "Aura", instrucoes: "", pode_agendar: true, limite_diario: 40 };
+  const faltaComportamento = Boolean(data) && config.comportamento === undefined;
   return (
     <>
       <CabecalhoPagina titulo="Assistente de IA" descricao="Atende os clientes no WhatsApp, cuida da agenda e chama a equipe quando precisa." />
@@ -29,6 +30,9 @@ export default async function AgentePage({ searchParams }: { searchParams: Promi
           <p className="rounded-xl bg-warning-container px-3 py-2 text-sm text-on-warning-container">O banco de dados está desatualizado: rode no Supabase a migration 0022 para escolher a IA.</p>
         ) : (
           !chaves[provedor] && <p className="rounded-xl bg-warning-container px-3 py-2 text-sm text-on-warning-container">Escolha a IA e salve a chave de API para ligar o assistente.</p>
+        )}
+        {faltaComportamento && (
+          <p className="rounded-xl bg-warning-container px-3 py-2 text-sm text-on-warning-container">Para definir o comportamento do assistente, rode no Supabase o arquivo supabase/atualizar-0034.sql e atualize esta página.</p>
         )}
         {(await situacao(perfil.clinicaId)).status !== "conectado" && (
           <p className="rounded-xl bg-warning-container px-3 py-2 text-sm text-on-warning-container">

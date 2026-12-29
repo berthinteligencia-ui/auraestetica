@@ -87,7 +87,7 @@ async function pensar(r: Reserva, equipe: RespostaEquipe | null, pendente: strin
   if (!ia) throw new ErroAgente("sem chave da IA");
   const db = criarClienteAdmin();
   const [cfg, clinica, servicos, cliente, msgs, consultas, aprovados] = await Promise.all([
-    db.from("config_agente").select("nome, instrucoes, pode_agendar").eq("clinica_id", r.clinica_id).single().then(ok),
+    db.from("config_agente").select("*").eq("clinica_id", r.clinica_id).single().then(ok), // "*": funciona também antes da migration 0034
     db.from("clinicas").select("nome, telefone, ramo, endereco, fuso_horario").eq("id", r.clinica_id).single().then(ok),
     db.from("servicos").select("id, nome, descricao, duracao_min, preco_centavos, exige_sinal, orientacoes_preparo, servico_profissionais(profissionais(id, nome, especialidade, ativo))").eq("clinica_id", r.clinica_id).eq("ativo", true).order("nome").order("id").limit(100).then(ok),
     db.from("clientes").select("nome").eq("id", r.cliente_id).eq("clinica_id", r.clinica_id).single().then(ok),

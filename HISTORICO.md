@@ -9,3 +9,4 @@
 - **2026-12-27**: Carrossel com **fotos nas outras páginas**: novo cartão “Fotos das páginas”, para escolher quais recebem foto de IA (com o custo à vista) ou tirar a foto. O texto não muda.
 - **2026-12-29**: Sistema preparado para a **Vercel**: as telas podem ficar lá, e o computador da clínica continua cuidando do WhatsApp e das rotinas. Os dois conversam por uma fila cifrada no Supabase. Requer rodar `supabase/atualizar-0033.sql`. Passo a passo no README, em Hospedagem.
 - Equipe de marketing: conteúdo que não pode ser publicado deixa de ser recusado; vira material do acervo interno (marca no objetivo do post, sem caminho para publicar), com montagem de antes e depois a partir de duas fotos.
+- **2026-12-29**: Novo campo **“Como o assistente deve se comportar”** em Configurações → Assistente de IA, para definir o jeito de falar e agir da IA no WhatsApp. Requer rodar `supabase/atualizar-0034.sql`.

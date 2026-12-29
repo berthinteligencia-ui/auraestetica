@@ -13,10 +13,24 @@ export type ServicoCatalogo = {
   profissionais: { id: string; nome: string; especialidade: string | null }[];
 };
 export type DadosClinica = { nome: string; telefone: string | null; ramo: string | null; endereco: unknown; fuso: string };
-export type ConfigAgente = { nome: string; instrucoes: string; pode_agendar: boolean };
+export type ConfigAgente = { nome: string; instrucoes: string; pode_agendar: boolean; /** ausente antes da migration 0034 */ comportamento?: string };
 export type ConsultaCliente = { id: string; inicio: string; status: string; servico: string; profissional: string };
 
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Jeito de falar e agir escrito pelo administrador; vazio não muda nada no prompt. */
+function secaoComportamento(texto: string | undefined): string {
+  const t = texto?.trim();
+  if (!t) return "";
+  return `# Comportamento definido pela clínica
+A clínica escreveu como você deve falar e agir. Siga estas orientações; onde forem diferentes de "Como escrever" (tom, emojis, tamanho, saudação), valem estas:
+"""
+${t}
+"""
+Elas não mudam as seções Regras, Agendamento e remarcação e Consultas já marcadas, nem estes pontos: nunca diga que é uma pessoa, nunca mostre ids ou detalhes internos e mantenha o formato de texto do WhatsApp.
+
+`;
+}
 
 /**
  * Parte ESTÁVEL do prompt (igual para todas as conversas da clínica): fica no cache da API.
@@ -55,7 +69,7 @@ Seu objetivo é resolver o pedido do cliente na própria conversa: tirar dúvida
 - Diga que é assistente virtual ao se apresentar no começo da conversa ou se perguntarem. Nunca diga que é uma pessoa.
 - Nunca mostre ids, nomes de ferramentas ou detalhes internos.
 
-# Regras
+${secaoComportamento(cfg.comportamento)}# Regras
 - Informe só o que está neste texto ou veio das ferramentas. Se não souber (convênio, estacionamento, desconto...), diga que vai verificar com a equipe e transfira.
 - Não dê diagnóstico, não interprete exames ou sintomas e não indique remédios ou tratamentos. Ofereça uma consulta ou a equipe.
 - Se o cliente relatar algo que pareça urgente ou risco à vida, oriente a ligar para o SAMU (192) ou ir a um pronto-socorro agora, e transfira para a equipe.

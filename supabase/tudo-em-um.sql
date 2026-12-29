@@ -4470,3 +4470,13 @@ revoke execute on function public.whatsapp_pedido_cancelar(uuid) from public, an
 revoke execute on function public.whatsapp_situacao_ler(uuid) from public, anon, authenticated;
 grant execute on function public.whatsapp_pedidos_reservar(integer), public.whatsapp_pedido_cancelar(uuid), public.whatsapp_situacao_ler(uuid) to service_role;
 notify pgrst, 'reload schema';
+
+-- =====================================================================
+-- 0034 · Comportamento do assistente de IA
+-- =====================================================================
+--   * Texto livre do administrador sobre o jeito de falar e agir (tom, emojis, tamanho).
+--   * Vale acima do estilo padrão, nunca acima das regras de segurança e de agenda (ver prompt.ts).
+-- =====================================================================
+alter table public.config_agente
+  add column if not exists comportamento text not null default '' check (length(comportamento) <= 3000);
+notify pgrst, 'reload schema';
