@@ -108,7 +108,7 @@ navegador ─> Vercel (telas) ─> Supabase <─ computador ligado (WhatsApp, as
 
 1. No Supabase, em SQL Editor, rode `supabase/atualizar-0033.sql`.
 2. No computador, atualize o código e reinicie o sistema.
-3. Em vercel.com: **Add New → Project** e importe o repositório. Não mude os comandos de build.
+3. Em vercel.com: **Add New → Project** e importe o repositório. Não mude os comandos de build: o `vercel.json` usa `npm run build:vercel`, que grava no código a trava "só telas". Em **Settings → Environment Variables**, deixe marcada a opção de acesso às variáveis de sistema (*System Environment Variables*): os links de convite usam o endereço que vem dela.
 4. **Antes de clicar em Deploy** (as `NEXT_PUBLIC_*` são gravadas na compilação; se preencher depois, faça um novo deploy), em **Environment Variables**, copie do `.env.local` do computador, com valores **idênticos**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`, `CPF_HASH_PEPPER` e, se existirem, `CONSENTIMENTO_VERSAO_TERMO`, `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Chave diferente deixa CPFs, notas e mensagens ilegíveis. `NEXT_PUBLIC_APP_URL` só é necessária com domínio próprio.
 5. Depois do primeiro deploy, no Supabase, em **Authentication → URL Configuration**: *Site URL* = endereço da Vercel; em *Redirect URLs*, acrescente `https://SEU-ENDERECO/auth/confirm`.
 6. Se usa o Google Agenda, acrescente `https://SEU-ENDERECO/api/google/callback` aos URIs de redirecionamento no Google Cloud.

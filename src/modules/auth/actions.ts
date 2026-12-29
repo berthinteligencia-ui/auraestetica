@@ -23,7 +23,14 @@ export async function entrar(_: EstadoAcao, formData: FormData): Promise<EstadoA
 
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.signInWithPassword({ email: dados.data.email, password: dados.data.senha });
-  if (error) return { erro: "E-mail ou senha incorretos.", valores: { email: dados.data.email } };
+  if (error) {
+    const valores = { email: dados.data.email };
+    if (error.code === "invalid_credentials") return { erro: "E-mail ou senha incorretos.", valores };
+    // chave ou endereço do Supabase errado, limite de tentativas, banco fora do ar: a senha pode estar certa
+    console.error("[login]", error.status, error.code ?? error.name, error.message.slice(0, 200));
+    if (error.status === 429) return { erro: "Muitas tentativas. Aguarde alguns minutos e tente novamente.", valores };
+    return { erro: "O sistema não conseguiu falar com o banco de dados. Sua senha pode estar certa: confira as chaves do Supabase na hospedagem.", valores };
+  }
 
   await supabase.rpc("registrar_ultimo_acesso");
   redirect("/dashboard");
