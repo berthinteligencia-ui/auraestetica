@@ -18,14 +18,14 @@ export default async function WhatsappPage() {
     <>
       <CabecalhoPagina titulo="WhatsApp" descricao="Conecte o número da clínica direto ao sistema, como no WhatsApp Web." />
       <div className="max-w-3xl space-y-4">
-        <ConexaoQr inicial={situacao(perfil.clinicaId)} />
+        <ConexaoQr inicial={await situacao(perfil.clinicaId)} />
         {error ? (
           <p className="rounded-xl bg-warning-container px-3 py-2 text-sm text-on-warning-container">Para cadastrar quem recebe os avisos, rode no Supabase a migration 0023.</p>
         ) : (
           <Alertas numeros={numeros} />
         )}
         <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
-          <li>O sistema precisa ficar ligado para receber e enviar mensagens. Ao reiniciar, ele se reconecta sozinho.</li>
+          <li>O sistema precisa ficar ligado no computador da clínica para receber e enviar mensagens. Ao reiniciar, ele se reconecta sozinho.</li>
           <li>O WhatsApp continua funcionando no celular. Se a equipe responder por lá, o assistente para naquela conversa.</li>
           <li>Ao conectar, são importadas as 30 conversas mais recentes (grupos não). Use um número só da clínica: conversas pessoais também entrariam.</li>
           <li>Esta conexão não é oficial do WhatsApp: evite envios em massa, que podem bloquear o número.</li>

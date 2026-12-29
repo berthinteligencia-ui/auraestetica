@@ -6,10 +6,10 @@ import { Check, FileText, Loader2, Paperclip, Pencil, Reply, SendHorizontal, X }
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { ACEITOS, MAX_ENVIO_BYTES } from "@/modules/conversas/arquivo";
+import { ACEITOS, MAX_DIRETO_BYTES, MAX_ENVIO_BYTES } from "@/modules/conversas/arquivo";
 import { editarMensagem } from "@/modules/conversas/mensagens";
 import { EscolherEmoji, ID_CAMPO, useRedacao } from "./mensagens";
-import { acaoConversa, alternarTag, mudarEtapa, responderConversa, type AcaoConversa, type ResultadoConversa } from "@/modules/conversas/actions";
+import { prepararArquivo, acaoConversa, alternarTag, mudarEtapa, responderConversa, type AcaoConversa, type ResultadoConversa } from "@/modules/conversas/actions";
 
 /** Recarrega os dados da tela a cada 4 s com a aba visível (o que está sendo digitado não se perde). */
 export function AtualizarSozinho() {
@@ -96,7 +96,15 @@ export function Midia({ id, mime, tamanho, texto }: { id: string; mime: string; 
 
 async function enviarArquivoConversa(id: string, arquivo: File, legenda: string, resposta?: string): Promise<ResultadoConversa> {
   const corpo = new FormData();
-  corpo.set("arquivo", arquivo);
+  if (arquivo.size > MAX_DIRETO_BYTES) {
+    const p = await prepararArquivo(id, arquivo.size);
+    if ("erro" in p) return { ok: false, erro: p.erro };
+    const envio = await fetch(p.url, { method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: arquivo });
+    if (!envio.ok) return { ok: false, erro: "O arquivo não chegou ao armazenamento. Tente de novo." };
+    corpo.set("caminho", p.caminho);
+    corpo.set("nome", arquivo.name);
+    corpo.set("mime", arquivo.type);
+  } else corpo.set("arquivo", arquivo);
   corpo.set("legenda", legenda);
   if (resposta) corpo.set("resposta", resposta);
   const r = await fetch(`/api/conversas/${id}/arquivo`, { method: "POST", body: corpo });

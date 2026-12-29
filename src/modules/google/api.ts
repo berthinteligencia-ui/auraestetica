@@ -1,5 +1,6 @@
 import "server-only";
 import type { EventoGoogle } from "./eventos";
+import { urlDoApp } from "@/lib/url";
 
 /** Cliente mínimo da Google Calendar / OAuth, só com fetch (sem SDK). */
 const OAUTH = "https://oauth2.googleapis.com";
@@ -15,7 +16,7 @@ export const ESCOPOS = [
 export type CredenciaisGoogle = { clientId: string; clientSecret: string };
 
 export function urlDeRetorno(): string {
-  return `${(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "")}/api/google/callback`;
+  return `${urlDoApp()}/api/google/callback`;
 }
 
 export class ErroGoogle extends Error {

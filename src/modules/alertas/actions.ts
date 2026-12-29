@@ -31,7 +31,7 @@ export async function adicionarNumero(dados: unknown): Promise<Retorno> {
   if (!lido.success) return { ok: false, erro: lido.error.issues[0].message };
   const telefone = normalizarTelefone(lido.data.telefone);
   if (!telefone) return { ok: false, erro: "Telefone inválido. Use DDD + número." };
-  const proprio = situacao(perfil.clinicaId).numero;
+  const proprio = (await situacao(perfil.clinicaId)).numero;
   if (proprio && variantesTelefoneBR(telefone).some((v) => variantesTelefoneBR(`+${proprio}`).includes(v))) return { ok: false, erro: "Este é o próprio número da clínica: ele não recebe aviso de si mesmo." };
   const { error } = await criarClienteAdmin().from("alerta_numeros").insert({ clinica_id: perfil.clinicaId, nome: lido.data.nome, telefone_e164: telefone, eventos: lido.data.eventos });
   return feito(error);

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { errosDoZod, type EstadoAcao } from "@/lib/acoes";
 import { excedeuLimite, ipDaRequisicao } from "@/lib/rate-limit";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { urlDoApp } from "@/lib/url";
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("E-mail inválido")),
@@ -46,7 +47,7 @@ export async function solicitarRecuperacao(_: EstadoAcao, formData: FormData): P
   }
 
   const supabase = await criarClienteServidor();
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const base = urlDoApp();
   await supabase.auth.resetPasswordForEmail(dados.data.email, {
     redirectTo: `${base}/auth/confirm?next=/definir-senha`,
   });

@@ -39,7 +39,7 @@ export default async function DashboardPage() {
     supabase.from("config_agente").select("ativo").maybeSingle(),
   ]);
   const conversas = (conversasRes.data ?? []) as unknown as { id: string; modo: "bot" | "humano"; nao_lidas: number; motivo_transbordo: string | null; ultima_mensagem_em: string; clientes: { nome: string } | null }[];
-  const whatsappConectado = situacao(perfil.clinicaId).status === "conectado";
+  const whatsappConectado = (await situacao(perfil.clinicaId)).status === "conectado";
   const funilPorSlug = new Map(((funilRes.data ?? []) as { slug: string; total: number }[]).map((e) => [e.slug, Number(e.total)]));
 
   const salas = (salasRes.data ?? []) as SalaFiltro[];

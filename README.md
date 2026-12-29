@@ -43,7 +43,7 @@ cp .env.example .env.local   # preencha; todas estão documentadas no arquivo
 Gere as chaves de criptografia (comandos no próprio `.env.example`). **Faça backup de `ENCRYPTION_KEY`**: sem ela os CPFs e notas cifrados não podem ser lidos.
 
 ### 3. Banco de dados
-Aplique `supabase/migrations/*.sql` em ordem (`0001` … `0032`):
+Aplique `supabase/migrations/*.sql` em ordem (`0001` … `0033`):
 ```bash
 npx supabase link --project-ref SEU_REF     # projeto cloud
 npx supabase db push
@@ -88,9 +88,34 @@ Sem `--senha`, o script envia convite por e-mail. Para **dados de demonstração
 - Profissional só vê/atualiza a própria agenda e os clientes que atende; observações do agendamento não vão para o log de auditoria.
 - Pré-agendamento com sinal expira (`agenda_liberar_expirados`); o job que chama essa função e a cobrança do sinal chegam nas Fases 5/5b.
 
-## Hospedagem: um servidor sempre ligado
+## Hospedagem
 
-A conexão com o WhatsApp vive na memória do processo Node. Rode **uma única instância** com `npm run build && npm start` em um computador ou VPS que fique ligado (com reinício automático: serviço do Windows, systemd, pm2, Docker). **Não funciona em hospedagem serverless** (Vercel, Netlify) nem com duas instâncias: a segunda derruba a primeira. Não rode `npm run dev` com o mesmo banco enquanto a produção estiver ligada.
+A conexão com o WhatsApp vive na memória de um processo, então **um computador (ou VPS) precisa ficar ligado** rodando o sistema: `npm run build && npm start`, uma única instância, com reinício automático. Duas instâncias derrubam a conexão uma da outra; não rode `npm run dev` com o mesmo banco enquanto a produção estiver ligada.
+
+### Telas na Vercel (opcional)
+
+O mesmo código roda nos dois lugares. Na Vercel (variável `VERCEL`, criada por ela) ficam só as telas: `src/lib/modo.ts` impede abrir o WhatsApp e rodar as rotinas. O computador ligado é o "motor".
+
+```
+navegador ─> Vercel (telas) ─> Supabase <─ computador ligado (WhatsApp, assistente, lembretes, campanhas, marketing, Google)
+```
+
+- As telas deixam pedidos em `whatsapp_pedidos` (`whatsapp/fila.ts`); o motor consulta a fila a cada 1 a 3 s (`whatsapp/motor.ts`) e responde. O computador não precisa de porta aberta nem endereço fixo. Conteúdo e QR code são cifrados com a `ENCRYPTION_KEY`.
+- Com o computador desligado, agenda, clientes e relatórios continuam; o WhatsApp aparece desconectado. Pedido não iniciado em 10 s é cancelado e nunca sai depois. Iniciado e sem resposta, não é repetido.
+- Arquivo acima de 4 MB vai do navegador direto ao Supabase (a Vercel corta em 4,5 MB), em lugar provisório: é conferido, cifrado e apagado na hora; se a pessoa desistir, a limpeza apaga em 20 minutos.
+
+**Passo a passo**
+
+1. No Supabase, em SQL Editor, rode `supabase/atualizar-0033.sql`.
+2. No computador, atualize o código e reinicie o sistema.
+3. Em vercel.com: **Add New → Project** e importe o repositório. Não mude os comandos de build.
+4. Em **Environment Variables**, copie do `.env.local` do computador, com valores **idênticos**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`, `CPF_HASH_PEPPER` e, se existirem, `CONSENTIMENTO_VERSAO_TERMO`, `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Chave diferente deixa CPFs, notas e mensagens ilegíveis. `NEXT_PUBLIC_APP_URL` só é necessária com domínio próprio.
+5. Depois do primeiro deploy, no Supabase, em **Authentication → URL Configuration**: *Site URL* = endereço da Vercel; em *Redirect URLs*, acrescente `https://SEU-ENDERECO/auth/confirm`.
+6. Se usa o Google Agenda, acrescente `https://SEU-ENDERECO/api/google/callback` aos URIs de redirecionamento no Google Cloud.
+
+`vercel.json` põe as funções em `pdx1`, ao lado do banco (us-west-2). Se o projeto do Supabase mudar de região, troque também. As telas precisam de `fluid` ligado (já está no arquivo): enviar um arquivo pode levar mais de um minuto.
+
+### Rotinas
 
 O próprio servidor executa as rotinas a cada minuto: sinais vencidos, respostas pendentes do assistente, lembretes, campanhas e Google. Não é preciso cron. A rota `/api/jobs/executar` (`Authorization: Bearer <CRON_SECRET>`) continua disponível como opção.
 
