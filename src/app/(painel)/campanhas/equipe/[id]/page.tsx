@@ -12,7 +12,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { partesLocais } from "@/modules/agenda/tempo";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { enderecosDeLeitura } from "@/modules/marketing/armazenamento";
-import { arquivosParaBaixar, EDITAVEL, EM_PRODUCAO, montarTexto, ROTULO_FORMATO, type Post } from "@/modules/marketing/tipos";
+import { arquivosParaBaixar, ehInterno, EDITAVEL, EM_PRODUCAO, montarTexto, ROTULO_FORMATO, type Post } from "@/modules/marketing/tipos";
 import { Atualizar, Baixar, Midia, SeloStatus } from "../partes";
 import { BotaoDescartar, EditarEAprovar, EnviarArquivo, FormRefazer } from "./form-post";
 
@@ -49,7 +49,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
         descricao={`${ROTULO_FORMATO[p.formato]}${p.midia_ia ? " · mídia criada com IA (o Instagram mostra esse aviso)" : ""}`}
         acoes={
           <>
-            <SeloStatus status={p.status} />
+            <SeloStatus status={p.status} interno={ehInterno(p)} />
             {p.permalink && <a href={p.permalink} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}><ExternalLink /> Ver no Instagram</a>}
             {editavel && <BotaoDescartar id={p.id} />}
           </>
@@ -60,6 +60,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
       {p.status === "agendado" && p.publicar_em && <p className="mb-4 text-sm">Vai ser publicado em <strong>{fmt.format(new Date(p.publicar_em))}</strong>.</p>}
       {p.publicado_em && <p className="mb-4 text-sm">Publicado em <strong>{fmt.format(new Date(p.publicado_em))}</strong>.</p>}
       {p.aprovado_em && p.sem_identificacao && <p className="mb-4 text-sm text-warning">Aprovado sem a identificação do profissional, com ciência de quem aprovou.</p>}
+      {ehInterno(p) && <p className="mb-4 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm">Material do acervo interno da clínica: não será publicado. Você pode editar e baixar os arquivos.</p>}
       {produzindo && <p role="status" className="mb-4 text-sm text-muted-foreground">A equipe está trabalhando neste post. A página se atualiza sozinha.</p>}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
@@ -86,7 +87,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
           )}
           {editavel ? (
             <>
-              <EditarEAprovar paginas={paginas} temCapa={Boolean(p.foto_capa)} conectado={Boolean(ig && !ig.erro)} id={p.id} versao={p.versao} legenda={p.legenda} hashtags={p.hashtags} textoAlt={p.texto_alt} assinatura={cfg?.assinatura ?? ""} agendado={p.status === "agendado"} sugestao={`${local.data}T${local.hhmm}`} temMidia={Boolean(p.midia_caminho)} />
+              <EditarEAprovar interno={ehInterno(p)} paginas={paginas} temCapa={Boolean(p.foto_capa)} conectado={Boolean(ig && !ig.erro)} id={p.id} versao={p.versao} legenda={p.legenda} hashtags={p.hashtags} textoAlt={p.texto_alt} assinatura={cfg?.assinatura ?? ""} agendado={p.status === "agendado"} sugestao={`${local.data}T${local.hhmm}`} temMidia={Boolean(p.midia_caminho)} />
               <Card><CardHeader><CardTitle>Pedir mudança para a equipe</CardTitle></CardHeader><CardContent><FormRefazer id={p.id} formato={p.formato} /></CardContent></Card>
             </>
           ) : (

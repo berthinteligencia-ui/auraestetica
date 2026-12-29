@@ -155,3 +155,12 @@ it("abas: só uma ativa, também em nova campanha e dentro de um post", () => {
   }
   expect(renderToStaticMarkup(AbasCampanhas({ admin: false }))).not.toContain("Configurar equipe");
 });
+it("acervo interno: aviso e download, sem nenhum caminho para publicar", async () => {
+  e.tabelas.marketing_posts = { data: { ...post, objetivo: "Acervo interno da clínica: não publicar" } };
+  for (const ig of [null, { usuario: "clinica", erro: null }]) {
+    e.tabelas.marketing_instagram = { data: ig };
+    const h = await abrirPost();
+    for (const x of ["não será publicado", "Baixar imagem", "Texto da legenda"]) expect(h).toContain(x);
+    for (const x of ["Já publiquei", "Aprovar e agendar", "Copiar texto"]) expect(h).not.toContain(x);
+  }
+});

@@ -25,7 +25,11 @@ export const EM_PRODUCAO: readonly StatusPost[] = ["redacao", "midia", "revisao"
 export const EDITAVEL: readonly StatusPost[] = ["aprovacao", "agendado", "falhou"];
 
 /** O que um agente sugere na conversa. Só vira post quando a pessoa clica. */
-export type Proposta = { tema: string; formato: Formato; instrucao: string; usar_foto?: boolean };
+export type Proposta = { tema: string; formato: Formato; instrucao: string; usar_foto?: boolean; interno?: boolean; montagem?: boolean };
+/** Marca gravada no objetivo do post: fica no acervo da clínica e não pode ser publicado pelo sistema. */
+export const OBJETIVO_INTERNO = "Acervo interno da clínica: não publicar";
+export const ehInterno = (p: { objetivo?: string | null }): boolean => p.objetivo === OBJETIVO_INTERNO;
+export const NAO_PUBLICA_INTERNO = "Este material é do acervo interno e não pode ser publicado.";
 /** Página do carrossel. "caminho" só existe depois de desenhada. */
 /**
  * caminho = página desenhada. foto = foto de IA das páginas internas (a da capa fica em foto_capa).

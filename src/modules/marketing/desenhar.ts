@@ -67,6 +67,22 @@ export const desenharCarrossel = async (slides: Slide[], o: { fotos: (Buffer | n
   return r;
 };
 
+/** Duas fotos da clínica lado a lado, inteiras e sem nenhum retoque. */
+export async function montarAntesDepois(antes: Buffer, depois: Buffer): Promise<Buffer> {
+  const [vao, topo] = [12, 120];
+  const l = (L - vao) / 2;
+  const lado = async (foto: Buffer, rotulo: string, left: number): Promise<OverlayOptions[]> => {
+    const [f, t] = await Promise.all([
+      sharp(foto, { limitInputPixels: 100_000_000 }).rotate().resize(l, A - topo, { fit: "contain", background: CREME }).flatten({ background: CREME }).toBuffer(),
+      escrever(rotulo, { tamanho: 48, cor: "#FFFFFF", altura: 70, largura: l - 40, negrito: true }),
+    ]);
+    return [{ input: f, top: topo, left }, ...por(t, 38, left + 32)];
+  };
+  return sharp({ create: { width: L, height: A, channels: 3, background: VERDE } })
+    .composite([...(await lado(antes, "Antes", 0)), ...(await lado(depois, "Depois", l + vao))])
+    .toColourspace("srgb").jpeg({ quality: 90 }).toBuffer();
+}
+
 /** Todas as páginas em uma imagem só, para o revisor olhar de uma vez. */
 export async function folhaDeContato(paginas: Buffer[]): Promise<Buffer> {
   const [w, h, colunas] = [540, 675, Math.min(4, paginas.length)];

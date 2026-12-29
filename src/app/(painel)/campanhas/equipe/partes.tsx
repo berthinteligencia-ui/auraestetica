@@ -18,7 +18,8 @@ export function Atualizar({ ativo }: { ativo: boolean }) {
   return null;
 }
 
-export function SeloStatus({ status }: { status: StatusPost }) {
+export function SeloStatus({ status, interno }: { status: StatusPost; interno?: boolean }) {
+  if (interno && status === "aprovacao") return <Badge variant="secondary">Acervo interno</Badge>;
   return <Badge variant={status === "falhou" ? "destructive" : status === "aprovacao" || status === "publicado" ? "default" : "secondary"}>{ROTULO_STATUS[status]}</Badge>;
 }
 

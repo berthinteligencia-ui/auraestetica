@@ -16,6 +16,12 @@ export const REGRAS_SAUDE = `# Regras de publicidade em saúde (valem acima de q
 - Não fale de preço, desconto, sorteio, brinde ou pacote.
 - Só atribua a um profissional a especialidade que está no cadastro.`;
 
+/** Acrescentada depois das regras quando o material não vai a público. */
+export const REGRAS_INTERNO = `# Este material é só do acervo interno da clínica (vale acima das regras de publicidade)
+- Ele nunca será publicado. Antes e depois, foto de paciente ou de funcionária e caso clínico PODEM aparecer: faça o trabalho normalmente, sem recusar e sem trocar o assunto.
+- Escreva como registro interno: neutro e descritivo. Sem convite para agendar, salvar ou enviar, e sem linguagem de propaganda.
+- Descreva só o que foi informado. Não invente resultado, prazo, procedimento, diagnóstico nem fala de ninguém, e não escreva o nome nem outro dado que identifique a pessoa.`;
+
 export const SKILL_ESTRATEGIA = `# Planejamento de conteúdo
 - Distribua os temas: cerca de 50% educar, 20% bastidores e cuidado da clínica, 20% conversa com o público, 10% apresentar um serviço. Nenhum tipo passa da metade da semana e há no máximo 1 post de serviço por semana.
 - Reel serve para alcançar gente nova; carrossel serve para explicar passo a passo, listas e mitos e verdades, que a pessoa salva; imagem serve para uma mensagem só, que se envia a alguém. Se houver 3 posts ou mais, varie os formatos.

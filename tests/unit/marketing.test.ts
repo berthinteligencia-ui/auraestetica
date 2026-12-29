@@ -60,7 +60,7 @@ import { conversar } from "@/modules/marketing/agentes";
 import { gerarMidia, normalizarImagem } from "@/modules/marketing/gerar-midia";
 import { conferirConta, lerMetricas } from "@/modules/marketing/instagram";
 import { processarMarketing } from "@/modules/marketing/runner";
-import { montarTexto, normalizarHashtags, problemaNoTexto, reconhecerMidia, type Post } from "@/modules/marketing/tipos";
+import { montarTexto, NAO_PUBLICA_INTERNO, normalizarHashtags, OBJETIVO_INTERNO, problemaNoTexto, reconhecerMidia, type Post } from "@/modules/marketing/tipos";
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status });
 const web = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
@@ -137,6 +137,19 @@ describe("publicação no máximo uma vez", () => {
     expect(e.marcarErro).toHaveBeenCalled();
     web.mockResolvedValueOnce(json({ error: { message: "bad TOKEN-SECRETO", code: 100 } }, 400));
     expect((await rodar("agendado")).erro).not.toContain("SECRETO");
+  });
+});
+
+describe("acervo interno", () => {
+  const interno = { objetivo: OBJETIVO_INTERNO };
+  it("o revisor só avisa: não manda reescrever nem refaz a mídia", async () => {
+    e.agentes.revisar.mockResolvedValue({ problemas_texto: ["Mostra antes e depois."], problemas_midia: ["Parece paciente."] });
+    expect(await rodar("revisao", interno)).toMatchObject({ status: "aprovacao", midia_caminho: "c/p/a.jpg", parecer: { aprovado: false } });
+    expect(e.arm.apagar).not.toHaveBeenCalled();
+  });
+  it("nunca chega ao Instagram, mesmo se estiver agendado", async () => {
+    expect(await rodar("agendado", interno)).toMatchObject({ status: "falhou", erro: NAO_PUBLICA_INTERNO });
+    expect(web).not.toHaveBeenCalled();
   });
 });
 
@@ -328,10 +341,16 @@ describe("conversa", () => {
     expect(f.vista().anexos).toEqual([{ mime: "image/jpeg", base64: "QQ" }]);
     expect(f.vista().historico).toEqual([{ role: "user", content: "oi" }]);
   });
+  it("o que não pode ser publicado não é recusado: vira proposta de uso interno, com o aviso", async () => {
+    const f = falar({ texto: null, chamadas: [{ id: "1", nome: "propor_post", args: { mensagem: "Não pode ser publicado; fica no acervo.", tema: "Antes e depois da postura", formato: "imagem", usar_foto: true, interno: true, montagem: true, instrucao: "" } }] });
+    expect((await f.r).proposta).toMatchObject({ interno: true, montagem: true });
+    expect(f.vista().estavel).toContain("NÃO recuse");
+    expect(f.vista().estavel).toContain("nunca simule resultado");
+  });
   it("pedido de criação vira proposta validada, sem gravar nem gastar", async () => {
     const boa = { mensagem: "Que tal?", tema: "Mitos da escovação", formato: "carrossel", usar_foto: true, instrucao: "" };
     const chamada = (args: unknown): Rodada => ({ texto: null, chamadas: [{ id: "1", nome: "propor_post", args }] });
-    expect(await falar(chamada({ ...boa, formato: "story" }), chamada(boa)).r).toEqual({ mensagem: "Que tal?", proposta: { tema: boa.tema, formato: "carrossel", usar_foto: true, instrucao: "" } });
+    expect(await falar(chamada({ ...boa, formato: "story" }), chamada(boa)).r).toEqual({ mensagem: "Que tal?", proposta: { tema: boa.tema, formato: "carrossel", usar_foto: true, interno: false, montagem: false, instrucao: "" } });
     expect(e.gravacoes).toHaveLength(0);
     expect(web).not.toHaveBeenCalled();
     await expect(falar(chamada({}), chamada({})).r).rejects.toThrow(/não conseguiu/);

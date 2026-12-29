@@ -132,7 +132,7 @@ describe("telas na Vercel", () => {
   it("situação: publicada cifrada; sem sinal do motor, consta desconectado", async () => {
     w.situacao.mockReturnValue({ ...CONECTADO, qrcode: "data:image/png;base64,QR" });
     await rodada();
-    expect(b.situacoes.get("cl")).not.toContain("QR");
+    expect(b.situacoes.get("cl")).not.toContain("data:image");
     expect(await situacao("cl")).toMatchObject({ status: "conectado", qrcode: "data:image/png;base64,QR" });
     b.vivo = false;
     expect(await situacao("cl")).toMatchObject({ status: "desconectado", erro: expect.stringMatching(/desligado/) });

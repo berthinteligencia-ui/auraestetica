@@ -9,7 +9,7 @@ import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { chavesSalvas, iaDaClinica } from "@/modules/agente/dados";
 import { enderecosDeLeitura } from "@/modules/marketing/armazenamento";
-import { AGENTES, arquivosParaBaixar, CONFIG_PADRAO, DADOS_AGENTE, EM_PRODUCAO, ROTULO_FORMATO, type Agente, type Post, type Slide } from "@/modules/marketing/tipos";
+import { AGENTES, arquivosParaBaixar, CONFIG_PADRAO, DADOS_AGENTE, ehInterno, EM_PRODUCAO, ROTULO_FORMATO, type Agente, type Post, type Slide } from "@/modules/marketing/tipos";
 import { Conversa } from "./conversa";
 import { FormPlano, FormPost } from "./form-pedidos";
 import { Atualizar, Baixar, Midia, SeloStatus } from "./partes";
@@ -17,7 +17,7 @@ import { Atualizar, Baixar, Midia, SeloStatus } from "./partes";
 export const metadata = { title: "Equipe de marketing" };
 
 const ICONE: Record<Agente, LucideIcon> = { estrategista: Target, redator: PenLine, diretor: Clapperboard, revisor: ShieldCheck, publicador: Send, analista: ChartLine };
-type Resumo = Pick<Post, "id" | "status" | "formato" | "tema" | "legenda" | "texto_alt" | "midia_caminho" | "midia_mime" | "publicar_em" | "publicado_em" | "aprovado_em" | "erro" | "parecer">;
+type Resumo = Pick<Post, "id" | "status" | "formato" | "tema" | "legenda" | "texto_alt" | "midia_caminho" | "midia_mime" | "publicar_em" | "publicado_em" | "aprovado_em" | "erro" | "parecer" | "objetivo">;
 type Atividade = { id: number; agente: Agente; texto: string; ok: boolean; created_at: string; post_id: string | null };
 
 export default async function EquipePage({ searchParams }: { searchParams: Promise<{ descartado?: string }> }) {
@@ -27,7 +27,7 @@ export default async function EquipePage({ searchParams }: { searchParams: Promi
   const db = await criarClienteServidor();
   const [cfg, posts, atividades, pedidos, ig, ia, { chaves }, carrossel] = await Promise.all([
     db.from("marketing_config").select("posts_semana, automatico, gerar_midia").maybeSingle(),
-    db.from("marketing_posts").select("id, status, formato, tema, legenda, texto_alt, midia_caminho, midia_mime, publicar_em, publicado_em, aprovado_em, erro, parecer").neq("status", "descartado").order("created_at", { ascending: false }).limit(60),
+    db.from("marketing_posts").select("id, status, formato, tema, legenda, texto_alt, midia_caminho, midia_mime, publicar_em, publicado_em, aprovado_em, erro, parecer, objetivo").neq("status", "descartado").order("created_at", { ascending: false }).limit(60),
     db.from("marketing_atividades").select("id, agente, texto, ok, created_at, post_id").order("created_at", { ascending: false }).limit(40),
     db.from("marketing_pedidos").select("tipo, status, erro").order("created_at", { ascending: false }).limit(5),
     criarClienteAdmin().from("marketing_instagram").select("usuario, erro").eq("clinica_id", perfil.clinicaId).maybeSingle(),
@@ -70,9 +70,10 @@ export default async function EquipePage({ searchParams }: { searchParams: Promi
     { ok: conectado, texto: ig.data?.erro ? "Conectar o Instagram de novo: o acesso venceu" : "Conectar o Instagram, para publicar sozinho (opcional: sem ele, você baixa e publica pelo aplicativo)", href: "/configuracoes/instagram" },
   ];
   const grupos = [
-    { titulo: "Esperando a sua decisão", itens: lista.filter((p) => p.status === "aprovacao" || p.status === "falhou") },
+    { titulo: "Esperando a sua decisão", itens: lista.filter((p) => (p.status === "aprovacao" && !ehInterno(p)) || p.status === "falhou") },
     { titulo: "Em produção", itens: lista.filter((p) => EM_PRODUCAO.includes(p.status)) },
     { titulo: "Agendados", itens: lista.filter((p) => p.status === "agendado") },
+    { titulo: "Acervo interno (não publicado)", itens: lista.filter((p) => p.status === "aprovacao" && ehInterno(p)) },
     { titulo: "Publicados", itens: lista.filter((p) => p.status === "publicado").slice(0, 12) },
   ].filter((g) => g.itens.length);
   const falhaPlano = fila.find((p) => p.tipo === "plano");
@@ -144,7 +145,7 @@ export default async function EquipePage({ searchParams }: { searchParams: Promi
                 <li key={p.id} className="flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-border/80">
                   <Midia url={p.midia_caminho ? urls[p.midia_caminho] : undefined} mime={p.midia_mime} alt={p.texto_alt || p.tema} className="aspect-[4/5] w-full" />
                   <Link href={`/campanhas/equipe/${p.id}`} className="flex flex-1 flex-col gap-2 p-4 text-sm hover:bg-surface-low">
-                    <span className="flex flex-wrap items-center gap-2"><SeloStatus status={p.status} /><span className="text-xs text-muted-foreground">{ROTULO_FORMATO[p.formato]}</span></span>
+                    <span className="flex flex-wrap items-center gap-2"><SeloStatus status={p.status} interno={ehInterno(p)} /><span className="text-xs text-muted-foreground">{ROTULO_FORMATO[p.formato]}</span></span>
                     <span className="font-semibold">{p.tema}</span>
                     {p.erro ? <span className="line-clamp-3 text-xs text-destructive">{p.erro}</span> : p.parecer?.problemas.length ? <span className="line-clamp-2 text-xs text-warning">Revisor: {p.parecer.problemas[0]}</span> : null}
                     {quando && <span className="mt-auto text-xs text-muted-foreground">{p.publicado_em ? "Publicado em" : p.aprovado_em ? "Publica em" : "Sugestão:"} {fmt.format(new Date(quando))}</span>}

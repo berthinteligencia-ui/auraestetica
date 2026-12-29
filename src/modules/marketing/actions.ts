@@ -15,9 +15,10 @@ import { ErroIa } from "@/modules/agente/ia";
 import { conversar } from "./agentes";
 import { apagar, baixar, enderecoDeEnvio, espiar, guardar, novoCaminho } from "./armazenamento";
 import { montarContexto, removerInstagram, salvarInstagram } from "./dados";
+import { montarAntesDepois } from "./desenhar";
 import { normalizarImagem, reduzirParaIa } from "./gerar-midia";
 import { conferirConta, ErroInstagram, renovarToken } from "./instagram";
-import { AGENTES_CONVERSA, arquivosDoPost, FORMATOS, MAX_IMAGEM_BYTES, MAX_IMAGENS_CONVERSA, MAX_TEXTO_PAGINA, MAX_TITULO_PAGINA, MAX_VIDEO_BYTES, montarTexto, normalizarHashtags, problemaNoTexto, reconhecerMidia, type AgenteConversa, type Formato, type Proposta, type Slide } from "./tipos";
+import { AGENTES_CONVERSA, arquivosDoPost, ehInterno, FORMATOS, MAX_IMAGEM_BYTES, MAX_IMAGENS_CONVERSA, MAX_TEXTO_PAGINA, MAX_TITULO_PAGINA, MAX_VIDEO_BYTES, montarTexto, NAO_PUBLICA_INTERNO, normalizarHashtags, OBJETIVO_INTERNO, problemaNoTexto, reconhecerMidia, type AgenteConversa, type Formato, type Proposta, type Slide } from "./tipos";
 
 const RAIZ = "/campanhas/equipe";
 const CONFIGURAR = `${RAIZ}/configurar`;
@@ -175,15 +176,28 @@ export async function criarPost(_: EstadoAcao, fd: FormData): Promise<EstadoAcao
   const valores = valoresDoForm(fd);
   const lido = z.object({ tema: z.string().trim().min(3, "Diga o assunto do post").max(300), formato: z.enum(FORMATOS), instrucao: z.string().trim().max(1500, "No máximo 1.500 caracteres") }).safeParse(Object.fromEntries(fd));
   if (!lido.success) return { erros: errosDoZod(lido.error), valores };
+  const interno = fd.get("interno") === "on";
   // foto anexada na conversa: vira a imagem do post ou a capa do carrossel
   let foto: Buffer | null = null;
   if (fd.has("foto")) {
     if (lido.data.formato === "reel") return { erro: "Para vídeo, crie o post e envie o seu arquivo na página dele.", valores };
     foto = await lerFoto(fd.get("foto")).then((d) => d && normalizarImagem(d)).catch(() => null);
+    if (foto && fd.has("foto2") && lido.data.formato === "imagem") {
+      const [antes, depois] = await Promise.all([lerFoto(fd.get("foto")), lerFoto(fd.get("foto2"))]);
+      foto = antes && depois ? await montarAntesDepois(antes, depois).catch(() => null) : null;
+    }
     if (!foto) return { erro: "Não foi possível abrir a foto. Use JPG, PNG ou WebP.", valores };
   }
   const { data, error } = await (await criarClienteServidor()).rpc("marketing_criar_post", { p_tema: lido.data.tema, p_formato: lido.data.formato, p_instrucao: lido.data.instrucao, p_midia_propria: Boolean(foto) || fd.get("midia_propria") === "on" });
   if (error) return { erro: erroBanco(error), valores };
+  if (interno) {
+    // sem a marca o material poderia ser publicado: se ela não for gravada, o post não fica
+    const { error: falha } = await criarClienteAdmin().from("marketing_posts").update({ objetivo: OBJETIVO_INTERNO }).eq("id", data).eq("clinica_id", perfil.clinicaId);
+    if (falha) {
+      await noBanco("marketing_descartar", { p_id: data });
+      return { erro: erroGeral(new Error(falha.message), "acervo interno"), valores };
+    }
+  }
   if (foto) {
     try {
       const caminho = await guardar(perfil.clinicaId, data, "image/jpeg", foto);
@@ -220,7 +234,7 @@ export async function editarPost(id: string, _: EstadoAcao, fd: FormData): Promi
   const erro = await noBanco("marketing_editar", { p_id: id, p_legenda: legenda, p_hashtags: hashtags, p_texto_alt: alt });
   if (erro) return { erro, valores: valoresDoForm(fd) };
   revalidatePath(`${RAIZ}/${id}`);
-  return { ok: true, mensagem: "Texto salvo. Confira e aprove." };
+  return { ok: true, mensagem: "Texto salvo." };
 }
 
 export async function aprovarPost(id: string, versao: number, _: EstadoAcao, fd: FormData): Promise<EstadoAcao> {
@@ -229,9 +243,10 @@ export async function aprovarPost(id: string, versao: number, _: EstadoAcao, fd:
   const agora = fd.get("quando") === "agora";
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(String(fd.get("publicar_em") ?? ""));
   if (!agora && !m) return { erro: "Escolha o dia e a hora." };
-  const { data: post } = await (await criarClienteServidor()).from("marketing_posts").select("legenda, hashtags").eq("id", id).maybeSingle();
+  const { data: post } = await (await criarClienteServidor()).from("marketing_posts").select("legenda, hashtags, objetivo").eq("id", id).maybeSingle();
   const { data: ig } = await criarClienteAdmin().from("marketing_instagram").select("erro").eq("clinica_id", perfil.clinicaId).maybeSingle();
   if (!post) return { erro: "Post não encontrado." };
+  if (ehInterno(post)) return { erro: NAO_PUBLICA_INTERNO };
   if (!ig || ig.erro) return { erro: "Conecte o Instagram em Configurações → Instagram antes de aprovar." };
   const problema = problemaNoTexto(montarTexto(post.legenda, "", post.hashtags)); // menções e hashtags; o tamanho final é conferido no banco
   if (problema) return { erro: problema };
@@ -245,6 +260,9 @@ export async function aprovarPost(id: string, versao: number, _: EstadoAcao, fd:
 export async function publiqueiPost(id: string, versao: number, _: EstadoAcao, fd: FormData): Promise<EstadoAcao> {
   await exigirPerfilAcao(PODE_ADMINISTRAR);
   if (!uuid(id) || !Number.isInteger(versao)) return { erro: "Post inválido." };
+  const { data: post } = await (await criarClienteServidor()).from("marketing_posts").select("objetivo").eq("id", id).maybeSingle();
+  if (!post) return { erro: "Post não encontrado." };
+  if (ehInterno(post)) return { erro: NAO_PUBLICA_INTERNO };
   const erro = await aprovarNoBanco(fd, id, versao, null, true);
   if (erro) return { erro };
   revalidatePath(RAIZ, "layout");

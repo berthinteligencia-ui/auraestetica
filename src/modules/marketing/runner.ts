@@ -11,7 +11,7 @@ import { anotar, lerInstagram, marcarErroInstagram, montarContexto, salvarInstag
 import { desenharCarrossel, folhaDeContato } from "./desenhar";
 import { gerarMidia, normalizarImagem } from "./gerar-midia";
 import { acharPublicado, criarContainer, ErroInstagram, lerMetricas, linkDaMidia, publicarContainer, renovarToken, situacaoContainer } from "./instagram";
-import { arquivosDoPost, CUSTO_USD, normalizarHashtags, type Agente, type Metricas, type Parecer, type Post, type Slide } from "./tipos";
+import { arquivosDoPost, CUSTO_USD, ehInterno, NAO_PUBLICA_INTERNO, normalizarHashtags, type Agente, type Metricas, type Parecer, type Post, type Slide } from "./tipos";
 
 type Trabalho = { tipo: string; id: string; clinica: string; reserva: string };
 type Pedido = { id: string; tipo: "plano" | "analise"; tema: string; quantidade: number; tentativas: number };
@@ -246,7 +246,8 @@ async function fazerRevisao(t: Trabalho, p: Post) {
   // uma chance de a própria equipe corrigir; depois disso quem decide é a pessoa
   // com fotos nas páginas não dá para saber qual refazer sem pagar todas de novo: a pessoa escolhe
   const trocarMidia = midia.length > 0 && p.midia_ia && !p.slides?.some((s) => s.foto);
-  if (p.refacoes < 1 && (r.problemas_texto.length || trocarMidia)) {
+  // material interno não volta para correção: reescrever por regra de publicidade tiraria justamente o que foi pedido
+  if (!ehInterno(p) && p.refacoes < 1 && (r.problemas_texto.length || trocarMidia)) {
     const campos = {
       status: r.problemas_texto.length ? "redacao" : "midia", refacoes: p.refacoes + 1, parecer, tentativas: 0, erro: null,
       instrucao: [p.instrucao, `Corrigir: ${problemas.join(" ")}`].filter(Boolean).join("\n").slice(-1500),
@@ -259,7 +260,7 @@ async function fazerRevisao(t: Trabalho, p: Post) {
     return;
   }
   if (await gravar(t, { status: "aprovacao", parecer, tentativas: 0, erro: null, ...LIVRE }))
-    await anotar(t.clinica, "revisor", parecer.aprovado ? `Revisou “${p.tema}”. Pronto para a sua aprovação.` : `“${p.tema}” precisa da sua atenção: ${problemas.join(" ")}`, { post: p.id, ok: parecer.aprovado });
+    await anotar(t.clinica, "revisor", ehInterno(p) ? `Revisou “${p.tema}”. Pronto no acervo interno.${problemas.length ? ` Confira: ${problemas.join(" ")}` : ""}` : parecer.aprovado ? `Revisou “${p.tema}”. Pronto para a sua aprovação.` : `“${p.tema}” precisa da sua atenção: ${problemas.join(" ")}`, { post: p.id, ok: parecer.aprovado });
 }
 
 // ---------------------------------------------------------------- publicação (no máximo uma vez)
@@ -271,6 +272,7 @@ async function exigirInstagram(clinicaId: string): Promise<AcessoInstagram> {
 }
 
 async function iniciarPublicacao(t: Trabalho, p: Post) {
+  if (ehInterno(p)) throw new Parar(NAO_PUBLICA_INTERNO);
   const ig = await exigirInstagram(t.clinica);
   const url = await enderecoDeLeitura(p.midia_caminho!);
   if (!/^https:/.test(url)) throw new Parar("O Instagram precisa buscar o arquivo pela internet, e o seu Supabase está em um endereço local.");

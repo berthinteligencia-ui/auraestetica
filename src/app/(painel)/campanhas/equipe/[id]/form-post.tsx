@@ -11,7 +11,7 @@ import type { EstadoAcao } from "@/lib/acoes";
 import { aprovarPost, confirmarEnvio, descartarPost, editarPost, fotosDasPaginas, prepararEnvio, publiqueiPost, refazerPost, salvarPaginas } from "@/modules/marketing/actions";
 import { custo, MAX_TEXTO, MAX_TEXTO_PAGINA, MAX_TITULO_PAGINA, montarTexto, normalizarHashtags, type Formato, type Slide } from "@/modules/marketing/tipos";
 
-type Salvo = { id: string; versao: number; legenda: string; hashtags: string[]; textoAlt: string; assinatura: string; agendado: boolean; sugestao: string; temMidia: boolean; paginas: Slide[]; temCapa: boolean; conectado: boolean };
+type Salvo = { id: string; versao: number; legenda: string; hashtags: string[]; textoAlt: string; assinatura: string; agendado: boolean; sugestao: string; temMidia: boolean; paginas: Slide[]; temCapa: boolean; conectado: boolean; interno: boolean };
 
 /** Texto e aprovação juntos: com mudança não salva, aprovar publicaria o texto antigo. */
 export function EditarEAprovar(p: Salvo) {
@@ -29,7 +29,7 @@ export function EditarEAprovar(p: Salvo) {
       {paginas.length > 0 && <Card><CardHeader><CardTitle>Páginas do carrossel</CardTitle></CardHeader><CardContent><FormPaginas id={p.id} versao={p.versao} paginas={paginas} setPaginas={setPaginas} /></CardContent></Card>}
       {p.paginas.length > 1 && <Card><CardHeader><CardTitle>Fotos das páginas</CardTitle></CardHeader><CardContent><FormFotos id={p.id} versao={p.versao} paginas={p.paginas} temCapa={p.temCapa} falta={mudouPaginas ? "Salve as páginas antes de mexer nas fotos." : mudou ? "Salve o texto antes de mexer nas fotos." : null} /></CardContent></Card>}
       <Card><CardHeader><CardTitle>Texto</CardTitle></CardHeader><CardContent><FormTexto {...p} texto={texto} setTexto={setTexto} tags={tags} setTags={setTags} alt={alt} setAlt={setAlt} /></CardContent></Card>
-      <Card>
+      {!p.interno && <Card>
         <CardHeader><CardTitle>{!p.conectado ? "Publicar pelo aplicativo" : p.agendado ? "Mudar a data" : "Aprovar"}</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           {!p.assinatura && (
@@ -45,7 +45,7 @@ export function EditarEAprovar(p: Salvo) {
             ? <FormAprovar id={p.id} versao={p.versao} sugestao={p.sugestao} falta={falta} ciente={semIdentificacao} />
             : <PublicarManual id={p.id} versao={p.versao} texto={montarTexto(p.legenda, p.assinatura, p.hashtags)} falta={falta} ciente={semIdentificacao} />}
         </CardContent>
-      </Card>
+      </Card>}
     </>
   );
 }

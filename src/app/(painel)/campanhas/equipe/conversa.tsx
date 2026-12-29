@@ -57,9 +57,14 @@ const abrir = (v: string): Fala[] => {
   }
 };
 
-function CartaoProposta({ p, foto }: { p: Proposta; foto?: Blob }) {
+function CartaoProposta({ p, fotos = [] }: { p: Proposta; fotos?: Blob[] }) {
+  const [foto, foto2] = fotos;
+  const montagem = Boolean(p.montagem && p.formato === "imagem" && foto2);
   const [estado, enviar] = useActionState<EstadoAcao, FormData>((antes, fd) => {
-    if (foto && fd.get("usar_foto") === "on") fd.set("foto", foto, "foto.jpg");
+    if (foto && fd.get("usar_foto") === "on") {
+      fd.set("foto", foto, "foto.jpg");
+      if (montagem) fd.set("foto2", foto2, "foto2.jpg");
+    }
     return criarPost(antes, fd);
   }, {});
   const aceitaFoto = foto && p.formato !== "reel";
@@ -69,17 +74,19 @@ function CartaoProposta({ p, foto }: { p: Proposta; foto?: Blob }) {
       <div>
         <p className="text-xs font-medium text-muted-foreground">{ROTULO_FORMATO[p.formato]}</p>
         <p className="font-semibold">{p.tema}</p>
+        {p.interno && <p className="mt-1 text-xs font-medium text-warning">Uso interno: fica no acervo da clínica e não será publicado.</p>}
         {p.instrucao && <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">{p.instrucao}</p>}
       </div>
       {(["tema", "formato", "instrucao"] as const).map((k) => <input key={k} type="hidden" name={k} value={p[k]} />)}
+      {p.interno && <input type="hidden" name="interno" value="on" />}
       {aceitaFoto && (
         <label className="flex items-start gap-2">
           <input type="checkbox" name="usar_foto" defaultChecked={p.usar_foto === true} className="mt-0.5 size-4" />
-          <span>{p.formato === "carrossel" ? "Usar a minha foto na capa" : "Usar a minha foto no post"}<span className="block text-xs text-muted-foreground">É a primeira imagem do seu último envio. Com ela, não há custo de imagem.</span></span>
+          <span>{montagem ? "Montar as minhas duas fotos lado a lado" : p.formato === "carrossel" ? "Usar a minha foto na capa" : "Usar a minha foto no post"}<span className="block text-xs text-muted-foreground">{montagem ? "A primeira que você enviou é o antes; a segunda, o depois. Elas não são retocadas." : "É a primeira imagem do seu último envio."} Assim, não há custo de imagem.</span></span>
         </label>
       )}
       <BotaoEnviar><Sparkles /> Criar {p.formato === "reel" ? "vídeo" : p.formato}</BotaoEnviar>
-      <p className="text-xs text-muted-foreground">{p.formato === "carrossel" ? `Com foto na capa, custa cerca de ${custo(p.formato)}; sem a chave do Gemini, a capa sai só com texto.` : `Custa cerca de ${custo(p.formato)} na sua conta do Gemini.`} Nada é publicado sem aprovação.</p>
+      <p className="text-xs text-muted-foreground">{p.formato === "carrossel" ? `Com foto na capa, custa cerca de ${custo(p.formato)}; sem a chave do Gemini, a capa sai só com texto.` : `Custa cerca de ${custo(p.formato)} na sua conta do Gemini.`} {p.interno ? "Este material não será publicado." : "Nada é publicado sem aprovação."}</p>
     </form>
   );
 }
@@ -168,7 +175,7 @@ export function Conversa({ clinicaId }: { clinicaId: string }) {
           <div key={i} className={cn("max-w-[85%] rounded-2xl px-4 py-2.5", f.de === "pessoa" ? "ml-auto bg-primary text-primary-foreground" : "bg-card ring-1 ring-border/80")}>
             {f.miniaturas && <Miniaturas urls={f.miniaturas} />}
             <p className="whitespace-pre-wrap break-words">{f.texto}</p>
-            {f.proposta && <CartaoProposta p={f.proposta} foto={i === falas.length - 1 ? fotosEnviadas.get(chave)?.[0] : undefined} />}
+            {f.proposta && <CartaoProposta p={f.proposta} fotos={i === falas.length - 1 ? fotosEnviadas.get(chave) : undefined} />}
           </div>
         ))}
         {esperando === agente && <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="size-4 animate-spin" /> {DADOS_AGENTE[agente].nome} está escrevendo…</p>}
@@ -207,7 +214,7 @@ export function Conversa({ clinicaId }: { clinicaId: string }) {
         <Button type="submit" disabled={(!texto.trim() && !anexadas.length) || esperando !== null || preparando}><SendHorizontal /> Enviar</Button>
       </form>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>A IA pode errar. Não envie dados nem fotos de pacientes: as imagens vão para a IA. A conversa fica salva só neste navegador.</span>
+        <span>A IA pode errar. As imagens vão para a IA: envie fotos de pessoas só com autorização por escrito, e nunca nomes ou dados de pacientes. A conversa fica salva só neste navegador.</span>
         {falas.length > 0 && <button type="button" className="underline" disabled={esperando !== null} onClick={() => { fotosEnviadas.delete(chave); guardar(chave, []); }}>Limpar conversa</button>}
       </div>
     </div>
