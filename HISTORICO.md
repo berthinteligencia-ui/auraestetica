@@ -1,0 +1,9 @@
+# Histórico de Mudanças
+
+- **2026-12-11**: Visual e layout reorganizados com o projeto **Aura Clínica SaaS** do Google Stitch (cores em marfim e verde-sálvia, novas fontes, tela de login com foto, menu lateral em formato de pílulas e painel inicial com filtro por sala e prévias do Agente de IA, Pix e Funil).
+- **2026-12-24**: Adicionada a opção de excluir cadastro (com janela de confirmação e trava quando há consultas ou histórico ligado) nas telas de lista e edição de **Usuários**, **Profissionais**, **Serviços** e **Salas**.
+- **2026-12-24**: WhatsApp conectado **direto ao sistema** por QR code (sem API de terceiros; a integração com a uazapi foi removida), nova tela **Conversas** com CRM ao lado (etapa do funil, tags e consultas) e **Assistente de IA** que tira dúvidas, cuida da agenda e passa para a equipe quando precisa.
+- **2026-12-27**: Nova **Equipe de marketing** no menu Campanhas: agentes de IA que planejam, escrevem, criam imagens e vídeos, revisam, publicam no Instagram e analisam os resultados. Nada é publicado sem a aprovação de um administrador. Requer rodar `supabase/atualizar-0030-e-0031.sql`. A conta do Instagram é conectada em Configurações → Instagram.
+- **2026-12-27**: A equipe de marketing funciona **sem o Instagram conectado**: conversa com os agentes para tirar dúvidas (com imagens anexadas), criação de imagem, vídeo e **carrossel**, download dos arquivos e botão “Já publiquei”.
+- **2026-12-27**: Na aprovação de posts, nova caixa **“Aprovar mesmo assim”** para publicar sem a identificação do profissional; a escolha fica registrada no post. Requer rodar `supabase/atualizar-0032.sql`.
+- **2026-12-27**: Carrossel com **fotos nas outras páginas**: novo cartão “Fotos das páginas”, para escolher quais recebem foto de IA (com o custo à vista) ou tirar a foto. O texto não muda.
