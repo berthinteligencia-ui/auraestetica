@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { errosDoZod, mensagemErroBanco, valoresDoForm, type EstadoAcao } from "@/lib/acoes";
 import { PODE_ADMINISTRAR, PODE_EDITAR_CLIENTES } from "@/lib/auth/papeis";
 import { exigirPerfilAcao } from "@/lib/auth/sessao";
+import { soTelas } from "@/lib/modo";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { executarJobs } from "@/modules/jobs/executar";
 import { configLembretesSchema, modeloSchema, regraSchema } from "./schema";
@@ -14,6 +15,7 @@ const volta = (q: string) => redirect(`/lembretes?${q}`);
 /** Roda as rotinas agora (útil em testes e quando o cron ainda não foi agendado). */
 export async function processarAgora(): Promise<void> {
   await exigirPerfilAcao(PODE_ADMINISTRAR);
+  if (soTelas()) volta(`erro=${encodeURIComponent("As rotinas rodam sozinhas, a cada minuto, no computador que fica ligado.")}`);
   const r = await executarJobs();
   const q = new URLSearchParams({ reservados: String(r.lembretes.reservados), enviados: String(r.lembretes.enviados), falhas: String(r.lembretes.falhas) });
   if (r.erros.length) q.set("erro", "Algumas rotinas falharam; veja os logs do servidor.");

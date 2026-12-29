@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PODE_ADMINISTRAR, PODE_EDITAR_CLIENTES } from "@/lib/auth/papeis";
 import { exigirPerfil } from "@/lib/auth/sessao";
+import { soTelas } from "@/lib/modo";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { processarAgora, reenviarLembrete, resolverPendencia } from "@/modules/lembretes/actions";
 
@@ -82,7 +83,7 @@ export default async function LembretesPage({
         descricao="Acompanhe os lembretes enviados por WhatsApp e as respostas dos clientes."
         acoes={
           <>
-            {admin && (
+            {admin && !soTelas() && (
               <form action={processarAgora}>
                 <Button type="submit" variant="outline"><RefreshCw /> Processar agora</Button>
               </form>
