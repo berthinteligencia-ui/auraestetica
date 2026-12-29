@@ -1,5 +1,7 @@
 /** Regras do arquivo que a equipe envia ao cliente (sem I/O). */
 export const MAX_ENVIO_BYTES = 16 * 1024 * 1024; // limite do WhatsApp para imagem e áudio
+/** acima disto o navegador envia direto para o armazenamento (a Vercel corta em 4,5 MB) */
+export const MAX_DIRETO_BYTES = 4 * 1024 * 1024;
 export const ACEITOS = ".jpg,.jpeg,.png,.pdf,.mp3,.m4a,.aac,.ogg,.opus,.amr";
 
 export type TipoArquivo = { classe: "imagem" | "áudio" | "documento"; mime: string; voz: boolean };

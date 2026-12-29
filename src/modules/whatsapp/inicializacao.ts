@@ -1,7 +1,9 @@
 import "server-only";
 import { executarJobs } from "@/modules/jobs/executar";
 import { processarMarketing } from "@/modules/marketing/runner";
-import { reconectarTodas } from "./conexao";
+import { soTelas } from "@/lib/modo";
+import { reconectarTodas } from "./aparelho";
+import { rodada } from "./motor";
 
 const g = globalThis as typeof globalThis & { __rotinas?: boolean };
 const INTERVALO_MS = 60_000;
@@ -12,7 +14,7 @@ const INTERVALO_MS = 60_000;
  * por causa da conexão, não é necessário cron externo.
  */
 export function iniciarServicos(): void {
-  if (g.__rotinas) return;
+  if (g.__rotinas || soTelas()) return;
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.ENCRYPTION_KEY) {
     console.warn("[servicos] Supabase ou ENCRYPTION_KEY não configurados: WhatsApp e rotinas automáticas desligados.");
     return;
@@ -56,4 +58,21 @@ export function iniciarServicos(): void {
     }
   };
   void cicloMarketing();
+
+  // pedidos feitos pelas telas da Vercel (enviar mensagem, conectar...), pela fila do banco
+  let erroMotor = "";
+  const cicloMotor = async () => {
+    let espera = 5000;
+    try {
+      espera = await rodada();
+      erroMotor = "";
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "erro desconhecido";
+      if (m !== erroMotor) console.error("[motor]", m.slice(0, 300));
+      erroMotor = m;
+    } finally {
+      setTimeout(cicloMotor, espera);
+    }
+  };
+  void cicloMotor();
 }

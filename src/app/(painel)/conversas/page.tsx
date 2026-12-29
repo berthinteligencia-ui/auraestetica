@@ -87,7 +87,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
     const p = partesLocais(iso, perfil.fusoHorario);
     return p.data === hoje ? p.hhmm : `${p.data.slice(8)}/${p.data.slice(5, 7)}`;
   };
-  const conectado = situacao(perfil.clinicaId).status === "conectado";
+  const conectado = (await situacao(perfil.clinicaId)).status === "conectado";
 
   return (
     <>

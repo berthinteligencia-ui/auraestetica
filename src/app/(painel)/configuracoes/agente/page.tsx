@@ -30,7 +30,7 @@ export default async function AgentePage({ searchParams }: { searchParams: Promi
         ) : (
           !chaves[provedor] && <p className="rounded-xl bg-warning-container px-3 py-2 text-sm text-on-warning-container">Escolha a IA e salve a chave de API para ligar o assistente.</p>
         )}
-        {situacao(perfil.clinicaId).status !== "conectado" && (
+        {(await situacao(perfil.clinicaId)).status !== "conectado" && (
           <p className="rounded-xl bg-warning-container px-3 py-2 text-sm text-on-warning-container">
             O WhatsApp não está conectado. <Link href="/configuracoes/whatsapp" className="font-medium underline">Conectar</Link>
           </p>

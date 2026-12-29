@@ -4,11 +4,12 @@ import { PODE_ADMINISTRAR } from "@/lib/auth/papeis";
 import { obterPerfil } from "@/lib/auth/sessao";
 import { emailDaConta, trocarCodigo } from "@/modules/google/api";
 import { lerCredenciais, salvarConfigGoogle } from "@/modules/google/dados";
+import { urlDoApp } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
 
 const COOKIE_STATE = "g_oauth_state";
-const aqui = (caminho: string, request: Request) => new URL(caminho, (process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin).replace(/\/+$/, "") + "/");
+const aqui = (caminho: string) => new URL(caminho, `${urlDoApp()}/`);
 const iguais = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 /**
@@ -17,12 +18,12 @@ const iguais = (a: string, b: string) => a.length === b.length && timingSafeEqua
  */
 export async function GET(request: Request) {
   const falha = (m: string) => {
-    const r = NextResponse.redirect(aqui(`/configuracoes/google?erro=${encodeURIComponent(m)}`, request));
+    const r = NextResponse.redirect(aqui(`/configuracoes/google?erro=${encodeURIComponent(m)}`));
     r.cookies.delete({ name: COOKIE_STATE, path: "/api/google" });
     return r;
   };
   const perfil = await obterPerfil();
-  if (!perfil || !PODE_ADMINISTRAR.includes(perfil.papel)) return NextResponse.redirect(aqui("/sem-acesso", request));
+  if (!perfil || !PODE_ADMINISTRAR.includes(perfil.papel)) return NextResponse.redirect(aqui("/sem-acesso"));
   const app = await lerCredenciais(perfil.clinicaId).catch(() => null);
   if (!app) return falha("Salve primeiro o ID e a chave secreta do Google.");
 
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
   } catch (e) {
     return falha(e instanceof Error ? e.message : "Não foi possível concluir a conexão.");
   }
-  const ok = NextResponse.redirect(aqui("/configuracoes/google?conectado=1", request));
+  const ok = NextResponse.redirect(aqui("/configuracoes/google?conectado=1"));
   ok.cookies.delete({ name: COOKIE_STATE, path: "/api/google" });
   return ok;
 }

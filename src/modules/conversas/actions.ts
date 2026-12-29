@@ -7,8 +7,10 @@ import { mensagemErroBanco } from "@/lib/acoes";
 import { PODE_EDITAR_CLIENTES } from "@/lib/auth/papeis";
 import { exigirPerfilAcao } from "@/lib/auth/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { MAX_ENVIO_BYTES } from "./arquivo";
 import { citavel } from "./citavel";
 import { enviarTextoDaEquipe } from "./envio";
+import { prepararProvisorio } from "./midia";
 import { marcarLidasNoWhatsapp } from "@/modules/whatsapp/conexao";
 
 const uuid = z.uuid();
@@ -26,13 +28,27 @@ export async function responderConversa(id: string, texto: string, respostaA?: s
   return { ok, erro };
 }
 
+/** Arquivo grande: endereço para o navegador enviar direto ao armazenamento. A rota de envio confere e apaga. */
+export async function prepararArquivo(id: string, tamanho: number): Promise<{ url: string; caminho: string } | { erro: string }> {
+  const perfil = await exigirPerfilAcao(PODE_EDITAR_CLIENTES);
+  if (!uuid.safeParse(id).success || !(tamanho > 0 && tamanho <= MAX_ENVIO_BYTES)) return { erro: "O arquivo passa de 16 MB, o limite para envio." };
+  const { data } = await (await criarClienteServidor()).from("conversas").select("id").eq("id", id).maybeSingle();
+  if (!data) return { erro: "Conversa não encontrada." };
+  try {
+    return await prepararProvisorio(perfil.clinicaId, id);
+  } catch (e) {
+    console.error("[conversas] preparar arquivo:", e instanceof Error ? e.message.slice(0, 200) : "erro");
+    return { erro: "Não foi possível preparar o envio. Tente novamente." };
+  }
+}
+
 /** As mensagens ainda não lidas, para avisar o WhatsApp quando a equipe abre a conversa. */
 async function avisarLeitura(clinicaId: string, id: string): Promise<void> {
   const supabase = await criarClienteServidor();
   const { data: c } = await supabase.from("conversas").select("jid, nao_lidas").eq("id", id).maybeSingle();
   if (!c?.jid || !c.nao_lidas) return;
   const { data } = await supabase.from("mensagens").select("provedor_id").eq("conversa_id", id).eq("autor", "cliente").not("provedor_id", "is", null).order("created_at", { ascending: false }).limit(Math.min(c.nao_lidas, 50));
-  void marcarLidasNoWhatsapp(clinicaId, c.jid, (data ?? []).map((m) => m.provedor_id as string));
+  await marcarLidasNoWhatsapp(clinicaId, c.jid, (data ?? []).map((m) => m.provedor_id as string));
 }
 
 export async function acaoConversa(id: string, acao: AcaoConversa): Promise<ResultadoConversa> {

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { errosDoZod, type EstadoAcao } from "@/lib/acoes";
 import { excedeuLimite, ipDaRequisicao } from "@/lib/rate-limit";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { urlDoApp } from "@/lib/url";
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("E-mail inválido")),
@@ -22,7 +23,14 @@ export async function entrar(_: EstadoAcao, formData: FormData): Promise<EstadoA
 
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.signInWithPassword({ email: dados.data.email, password: dados.data.senha });
-  if (error) return { erro: "E-mail ou senha incorretos.", valores: { email: dados.data.email } };
+  if (error) {
+    const valores = { email: dados.data.email };
+    if (error.code === "invalid_credentials") return { erro: "E-mail ou senha incorretos.", valores };
+    // chave ou endereço do Supabase errado, limite de tentativas, banco fora do ar: a senha pode estar certa
+    console.error("[login]", error.status, error.code ?? error.name, error.message.slice(0, 200));
+    if (error.status === 429) return { erro: "Muitas tentativas. Aguarde alguns minutos e tente novamente.", valores };
+    return { erro: "O sistema não conseguiu falar com o banco de dados. Sua senha pode estar certa: confira as chaves do Supabase na hospedagem.", valores };
+  }
 
   await supabase.rpc("registrar_ultimo_acesso");
   redirect("/dashboard");
@@ -46,7 +54,7 @@ export async function solicitarRecuperacao(_: EstadoAcao, formData: FormData): P
   }
 
   const supabase = await criarClienteServidor();
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const base = urlDoApp();
   await supabase.auth.resetPasswordForEmail(dados.data.email, {
     redirectTo: `${base}/auth/confirm?next=/definir-senha`,
   });

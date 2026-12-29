@@ -8,6 +8,7 @@ import { PAPEIS, PODE_ADMINISTRAR } from "@/lib/auth/papeis";
 import { exigirPerfilAcao } from "@/lib/auth/sessao";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { urlDoApp } from "@/lib/url";
 
 const conviteSchema = z.object({
   nome: z.string().trim().min(2, "Informe o nome").max(120),
@@ -24,7 +25,7 @@ export async function convidarUsuario(_: EstadoAcao, fd: FormData): Promise<Esta
   const { nome, email, papel } = dados.data;
 
   const admin = criarClienteAdmin();
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const base = urlDoApp();
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo: `${base}/auth/confirm?next=/definir-senha`,
     data: { nome },

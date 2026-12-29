@@ -46,10 +46,10 @@ export function enviarArquivoDaEquipe(p: Remetente, id: string, a: { dados: Buff
   const { tipo, dados, nome, legenda } = a;
   const descricao = `[${tipo.classe}]${nome ? ` ${nome}` : ""}${legenda ? `${nome ? "\n" : " "}${legenda}` : ""}`;
   return registrarEEnviar(id, descricao, extras, async (destino, mensagemId) => {
-    await guardarEnviado({ id: mensagemId, clinica_id: p.clinicaId, conversa_id: id }, tipo.mime, dados);
+    const caminho = await guardarEnviado({ id: mensagemId, clinica_id: p.clinicaId, conversa_id: id }, tipo.mime, dados);
     const opcoes = { citar: extras.resposta, encaminhada: extras.encaminhada };
     // áudio não aceita legenda: o nome de quem envia (e o texto) vai em uma mensagem antes
     const outros = tipo.classe === "áudio" ? [await enviarTexto(p.clinicaId, destino, comEtiqueta(p.nome, legenda || "Enviou um áudio."))] : [];
-    return { id: await enviarArquivo(p.clinicaId, destino, { ...tipo, dados, nome, legenda: comEtiqueta(p.nome, legenda).trim() }, opcoes), outros };
+    return { id: await enviarArquivo(p.clinicaId, destino, { ...tipo, dados, caminho, nome, legenda: comEtiqueta(p.nome, legenda).trim() }, opcoes), outros };
   });
 }

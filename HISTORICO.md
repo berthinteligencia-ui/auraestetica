@@ -7,3 +7,4 @@
 - **2026-12-27**: A equipe de marketing funciona **sem o Instagram conectado**: conversa com os agentes para tirar dúvidas (com imagens anexadas), criação de imagem, vídeo e **carrossel**, download dos arquivos e botão “Já publiquei”.
 - **2026-12-27**: Na aprovação de posts, nova caixa **“Aprovar mesmo assim”** para publicar sem a identificação do profissional; a escolha fica registrada no post. Requer rodar `supabase/atualizar-0032.sql`.
 - **2026-12-27**: Carrossel com **fotos nas outras páginas**: novo cartão “Fotos das páginas”, para escolher quais recebem foto de IA (com o custo à vista) ou tirar a foto. O texto não muda.
+- **2026-12-29**: Sistema preparado para a **Vercel**: as telas podem ficar lá, e o computador da clínica continua cuidando do WhatsApp e das rotinas. Os dois conversam por uma fila cifrada no Supabase. Requer rodar `supabase/atualizar-0033.sql`. Passo a passo no README, em Hospedagem.
